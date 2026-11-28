@@ -34,7 +34,7 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn() && (
         request.auth.uid in [
-          // Add your Firebase Auth Admin UID string(s) here:
+          "eLHafNfq8UaXBKnt79BUF1sTyx72",
         ] ||
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
