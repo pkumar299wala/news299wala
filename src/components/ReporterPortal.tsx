@@ -840,7 +840,7 @@ export const ReporterPortal: React.FC<ReporterPortalProps> = ({
                   <div>{CHANNEL_CONTACT.handle}</div>
                 </div>
                 <QRCodeSVG
-                  value={`https://news299wala.in/verify/${reporterCard.reporterId}`}
+                  value={`https://news.299wala.com/verify/${reporterCard.reporterId}`}
                   size={68}
                 />
               </div>
