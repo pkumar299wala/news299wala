@@ -361,7 +361,7 @@ export const ReporterPortal: React.FC<ReporterPortalProps> = ({
 
               <div>
                 <label className="block text-xs font-bold text-neutral-800 mb-1">
-                  Reporter ID (jaise NW-GZP-001)
+                  Reporter ID 
                 </label>
                 <input
                   type="text"
@@ -375,7 +375,7 @@ export const ReporterPortal: React.FC<ReporterPortalProps> = ({
 
               <div>
                 <label className="block text-xs font-bold text-neutral-800 mb-1">
-                  Password (299 + Mobile ke aakhiri 4 digit)
+                  Password 
                 </label>
                 <input
                   type="password"
