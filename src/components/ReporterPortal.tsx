@@ -368,7 +368,7 @@ export const ReporterPortal: React.FC<ReporterPortalProps> = ({
                   required
                   value={reporterIdInput}
                   onChange={(e) => setReporterIdInput(e.target.value)}
-                  placeholder="NW-GZP-001"
+                  placeholder="Apna Reporter ID daalein"
                   className="w-full min-h-[44px] px-3.5 py-2 rounded-lg border border-neutral-300 text-sm uppercase focus:outline-none focus:border-red-600"
                 />
               </div>
@@ -382,7 +382,7 @@ export const ReporterPortal: React.FC<ReporterPortalProps> = ({
                   required
                   value={passcodeInput}
                   onChange={(e) => setPasscodeInput(e.target.value)}
-                  placeholder="299XXXX"
+                  placeholder="Apna Password daalein"
                   className="w-full min-h-[44px] px-3.5 py-2 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:border-red-600"
                 />
               </div>
