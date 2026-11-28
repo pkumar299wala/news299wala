@@ -1,0 +1,6 @@
+{
+  "name": "News299wala",
+  "description": "Gaon Ki Khabar, Sabse Pehle - 299 Wala. Multi-State, Multi-Language Smart News Channel by P. Kumar, Gazipur, UP.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

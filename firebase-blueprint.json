@@ -1,0 +1,286 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated user account and role assignment",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "role": { "type": "string", "enum": ["public", "reporter", "admin"] },
+        "reporterId": { "type": "string", "maxLength": 40 },
+        "claimTicket": { "type": "string", "maxLength": 64 },
+        "preferredState": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "AdminRegistry": {
+      "title": "AdminRegistry",
+      "description": "Trusted administrator UID registry",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "name", "createdAt"]
+    },
+    "PublicReporter": {
+      "title": "PublicReporter",
+      "description": "Public directory profile for verified News299wala reporters (no PII)",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 40 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "state": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "district": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "gaon": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "language": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "photoUrl": { "type": "string", "maxLength": 2000 },
+        "isStateHead": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "blocked"] },
+        "uid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "name", "state", "district", "gaon", "language", "isStateHead", "status", "createdAt", "updatedAt"]
+    },
+    "ReporterPrivate": {
+      "title": "ReporterPrivate",
+      "description": "Admin and self-only reporter PII and ID proof records",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 40 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "mobile": { "type": "string", "pattern": "^[0-9]{10,13}$", "maxLength": 15 },
+        "whatsapp": { "type": "string", "pattern": "^[0-9]{10,13}$", "maxLength": 15 },
+        "passcode": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "idProofType": { "type": "string", "maxLength": 50 },
+        "idProofNumber": { "type": "string", "maxLength": 60 },
+        "state": { "type": "string", "maxLength": 60 },
+        "district": { "type": "string", "maxLength": 80 },
+        "gaon": { "type": "string", "maxLength": 80 },
+        "language": { "type": "string", "maxLength": 60 },
+        "isStateHead": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["active", "blocked"] },
+        "uid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "name", "mobile", "whatsapp", "passcode", "state", "district", "gaon", "language", "isStateHead", "status", "createdAt", "updatedAt"]
+    },
+    "ReporterClaim": {
+      "title": "ReporterClaim",
+      "description": "Unlistable reporter credential ticket for ID+Passcode linking",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["active", "blocked"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "status", "createdAt"]
+    },
+    "NewsArticle": {
+      "title": "NewsArticle",
+      "description": "News story submitted by reporter and moderated by admin",
+      "type": "object",
+      "properties": {
+        "newsId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 80 },
+        "heading": { "type": "string", "minLength": 5, "maxLength": 240 },
+        "script": { "type": "string", "minLength": 10, "maxLength": 12000 },
+        "category": { "type": "string", "maxLength": 50 },
+        "state": { "type": "string", "maxLength": 60 },
+        "district": { "type": "string", "maxLength": 80 },
+        "gaon": { "type": "string", "maxLength": 80 },
+        "language": { "type": "string", "maxLength": 60 },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "videoPlatform": { "type": "string", "enum": ["youtube", "facebook", "instagram", "x", "none"] },
+        "photoUrl": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "isBreaking": { "type": "boolean" },
+        "isSuperfast": { "type": "boolean" },
+        "reporterId": { "type": "string", "maxLength": 40 },
+        "reporterName": { "type": "string", "maxLength": 100 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "likesCount": { "type": "number" },
+        "viewsCount": { "type": "number" },
+        "pollQuestion": { "type": "string", "maxLength": 200 },
+        "pollYesCount": { "type": "number" },
+        "pollNoCount": { "type": "number" },
+        "rejectionReason": { "type": "string", "maxLength": 300 },
+        "expiresAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["newsId", "heading", "script", "category", "state", "district", "gaon", "language", "videoPlatform", "status", "isBreaking", "isSuperfast", "reporterId", "reporterName", "authorUid", "likesCount", "viewsCount", "pollYesCount", "pollNoCount", "createdAt", "updatedAt"]
+    },
+    "NewsComment": {
+      "title": "NewsComment",
+      "description": "Public comment on an approved news story",
+      "type": "object",
+      "properties": {
+        "commentId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 80 },
+        "newsId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 80 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["commentId", "newsId", "authorUid", "authorName", "text", "createdAt"]
+    },
+    "PollVote": {
+      "title": "PollVote",
+      "description": "Single vote per user per news story poll",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "choice": { "type": "string", "enum": ["yes", "no"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "choice", "createdAt"]
+    },
+    "NewsLike": {
+      "title": "NewsLike",
+      "description": "Single like per user per news story",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "Advertisement": {
+      "title": "Advertisement",
+      "description": "Public state-targeted Prachar / Ad campaign",
+      "type": "object",
+      "properties": {
+        "adId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 80 },
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "mediaUrl": { "type": "string", "maxLength": 2000 },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "ctaType": { "type": "string", "enum": ["call", "whatsapp", "website"] },
+        "ctaPhone": { "type": "string", "maxLength": 20 },
+        "ctaLink": { "type": "string", "maxLength": 500 },
+        "state": { "type": "string", "maxLength": 60 },
+        "position": { "type": "string", "enum": ["top_banner", "in_feed", "sidebar", "pre_roll", "sponsored_news"] },
+        "status": { "type": "string", "enum": ["active", "paused", "expired"] },
+        "viewsCount": { "type": "number" },
+        "clicksCount": { "type": "number" },
+        "startsAt": { "type": "number" },
+        "expiresAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adId", "businessName", "title", "mediaType", "ctaType", "state", "position", "status", "viewsCount", "clicksCount", "startsAt", "expiresAt", "createdAt", "updatedAt"]
+    },
+    "AdBilling": {
+      "title": "AdBilling",
+      "description": "Admin-only financial and payment status record for advertisements",
+      "type": "object",
+      "properties": {
+        "adId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 80 },
+        "businessName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "mobile": { "type": "string", "pattern": "^[0-9]{10,13}$", "maxLength": 15 },
+        "whatsapp": { "type": "string", "pattern": "^[0-9]{10,13}$", "maxLength": 15 },
+        "durationDays": { "type": "number" },
+        "amount": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["paid", "pending"] },
+        "paymentMethod": { "type": "string", "enum": ["UPI", "Cash"] },
+        "expiryAlertSent": { "type": "boolean" },
+        "startsAt": { "type": "number" },
+        "expiresAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adId", "businessName", "mobile", "durationDays", "amount", "paymentStatus", "paymentMethod", "expiryAlertSent", "startsAt", "expiresAt", "createdAt", "updatedAt"]
+    },
+    "Show": {
+      "title": "Show",
+      "description": "Featured News299wala broadcast shows and specials",
+      "type": "object",
+      "properties": {
+        "showId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 80 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 200 },
+        "videoUrl": { "type": "string", "maxLength": 500 },
+        "state": { "type": "string", "maxLength": 60 },
+        "scheduleLabel": { "type": "string", "maxLength": 80 },
+        "isLive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["showId", "title", "videoUrl", "state", "isLive", "updatedAt"]
+    },
+    "ChannelConfig": {
+      "title": "ChannelConfig",
+      "description": "Global Live TV stream URL and channel broadcast settings",
+      "type": "object",
+      "properties": {
+        "configId": { "type": "string", "maxLength": 40 },
+        "liveYoutubeUrl": { "type": "string", "maxLength": 500 },
+        "liveTitle": { "type": "string", "maxLength": 160 },
+        "isLive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["configId", "liveYoutubeUrl", "liveTitle", "isLive", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Authenticated user role and profile mapping"
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRegistry" },
+      "description": "Administrator registry"
+    },
+    "/public_reporters/{reporterId}": {
+      "schema": { "$ref": "#/entities/PublicReporter" },
+      "description": "Public reporter directory without PII"
+    },
+    "/reporters_private/{reporterId}": {
+      "schema": { "$ref": "#/entities/ReporterPrivate" },
+      "description": "Protected reporter PII and credentials"
+    },
+    "/reporter_claims/{claimKey}": {
+      "schema": { "$ref": "#/entities/ReporterClaim" },
+      "description": "Unlistable reporter claim tickets"
+    },
+    "/news/{newsId}": {
+      "schema": { "$ref": "#/entities/NewsArticle" },
+      "description": "News stories with pending/approved/rejected moderation"
+    },
+    "/news/{newsId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/NewsComment" },
+      "description": "Comments on approved news stories"
+    },
+    "/news/{newsId}/poll_votes/{voteUid}": {
+      "schema": { "$ref": "#/entities/PollVote" },
+      "description": "Single vote per user for story poll"
+    },
+    "/news/{newsId}/likes/{likeUid}": {
+      "schema": { "$ref": "#/entities/NewsLike" },
+      "description": "Single like per user for story"
+    },
+    "/ads/{adId}": {
+      "schema": { "$ref": "#/entities/Advertisement" },
+      "description": "Active state-targeted Prachar ads"
+    },
+    "/ads_billing/{adId}": {
+      "schema": { "$ref": "#/entities/AdBilling" },
+      "description": "Admin-only advertisement financial tracking"
+    },
+    "/shows/{showId}": {
+      "schema": { "$ref": "#/entities/Show" },
+      "description": "Featured shows and video programs"
+    },
+    "/channel_config/{configId}": {
+      "schema": { "$ref": "#/entities/ChannelConfig" },
+      "description": "Live TV channel configuration"
+    }
+  }
+}

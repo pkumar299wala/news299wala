@@ -1,0 +1,477 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Admin UID Whitelist: Only whitelisted Admin UIDs or /admins/{uid} docs can perform Admin actions.
+    // No outsider can approve, edit, or delete news or ads from the browser console.
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.uid in [
+          // Add your Firebase Auth Admin UID string(s) here:
+        ] ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'reporterId', 'claimTicket', 'preferredState', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        (!data.keys().hasAny(['email']) || (data.email is string && data.email.size() <= 180)) &&
+        data.role in ['public', 'reporter', 'admin'] &&
+        (!data.keys().hasAny(['reporterId']) || (data.reporterId is string && data.reporterId.size() <= 40)) &&
+        (!data.keys().hasAny(['claimTicket']) || (data.claimTicket is string && data.claimTicket.size() <= 64)) &&
+        (!data.keys().hasAny(['preferredState']) || (data.preferredState is string && data.preferredState.size() <= 60)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRegistry(data) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'name', 'createdAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 180 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPublicReporter(data) {
+      return data.keys().hasAll(['reporterId', 'name', 'state', 'district', 'gaon', 'language', 'isStateHead', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['reporterId', 'name', 'state', 'district', 'gaon', 'language', 'photoUrl', 'isStateHead', 'status', 'uid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.reporterId) && data.reporterId.size() <= 40 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 60 &&
+        data.district is string && data.district.size() >= 2 && data.district.size() <= 80 &&
+        data.gaon is string && data.gaon.size() >= 1 && data.gaon.size() <= 80 &&
+        data.language is string && data.language.size() >= 2 && data.language.size() <= 60 &&
+        (!data.keys().hasAny(['photoUrl']) || (data.photoUrl is string && data.photoUrl.size() <= 2000)) &&
+        data.isStateHead is bool &&
+        data.status in ['active', 'blocked'] &&
+        (!data.keys().hasAny(['uid']) || (data.uid is string && data.uid.size() <= 128)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReporterPrivate(data) {
+      return data.keys().hasAll(['reporterId', 'name', 'mobile', 'whatsapp', 'passcode', 'state', 'district', 'gaon', 'language', 'isStateHead', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['reporterId', 'name', 'mobile', 'whatsapp', 'passcode', 'idProofType', 'idProofNumber', 'state', 'district', 'gaon', 'language', 'isStateHead', 'status', 'uid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.reporterId) && data.reporterId.size() <= 40 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+        data.mobile is string && data.mobile.size() >= 10 && data.mobile.size() <= 15 && data.mobile.matches('^[0-9]{10,15}$') &&
+        data.whatsapp is string && data.whatsapp.size() >= 10 && data.whatsapp.size() <= 15 && data.whatsapp.matches('^[0-9]{10,15}$') &&
+        data.passcode is string && data.passcode.size() >= 4 && data.passcode.size() <= 20 &&
+        (!data.keys().hasAny(['idProofType']) || (data.idProofType is string && data.idProofType.size() <= 50)) &&
+        (!data.keys().hasAny(['idProofNumber']) || (data.idProofNumber is string && data.idProofNumber.size() <= 60)) &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 60 &&
+        data.district is string && data.district.size() >= 2 && data.district.size() <= 80 &&
+        data.gaon is string && data.gaon.size() >= 1 && data.gaon.size() <= 80 &&
+        data.language is string && data.language.size() >= 2 && data.language.size() <= 60 &&
+        data.isStateHead is bool &&
+        data.status in ['active', 'blocked'] &&
+        (!data.keys().hasAny(['uid']) || (data.uid is string && data.uid.size() <= 128)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReporterClaim(data) {
+      return data.keys().hasAll(['reporterId', 'status', 'createdAt']) &&
+        data.keys().hasOnly(['reporterId', 'status', 'createdAt']) &&
+        isValidId(data.reporterId) && data.reporterId.size() <= 40 &&
+        data.status in ['active', 'blocked'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNews(data) {
+      return data.keys().hasAll(['newsId', 'heading', 'script', 'category', 'state', 'district', 'gaon', 'language', 'videoPlatform', 'status', 'isBreaking', 'isSuperfast', 'reporterId', 'reporterName', 'authorUid', 'likesCount', 'viewsCount', 'pollYesCount', 'pollNoCount', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['newsId', 'heading', 'script', 'category', 'state', 'district', 'gaon', 'language', 'videoUrl', 'videoPlatform', 'photoUrl', 'status', 'isBreaking', 'isSuperfast', 'reporterId', 'reporterName', 'authorUid', 'likesCount', 'viewsCount', 'pollQuestion', 'pollYesCount', 'pollNoCount', 'rejectionReason', 'expiresAt', 'createdAt', 'updatedAt']) &&
+        isValidId(data.newsId) && data.newsId.size() <= 80 &&
+        data.heading is string && data.heading.size() >= 5 && data.heading.size() <= 240 &&
+        data.script is string && data.script.size() >= 10 && data.script.size() <= 12000 &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 50 &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 60 &&
+        data.district is string && data.district.size() >= 1 && data.district.size() <= 80 &&
+        data.gaon is string && data.gaon.size() >= 1 && data.gaon.size() <= 80 &&
+        data.language is string && data.language.size() >= 2 && data.language.size() <= 60 &&
+        (!data.keys().hasAny(['videoUrl']) || (data.videoUrl is string && data.videoUrl.size() <= 500)) &&
+        data.videoPlatform in ['youtube', 'facebook', 'instagram', 'x', 'none'] &&
+        (!data.keys().hasAny(['photoUrl']) || (data.photoUrl is string && data.photoUrl.size() <= 2000)) &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.isBreaking is bool &&
+        data.isSuperfast is bool &&
+        data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 40 &&
+        data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 100 &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.likesCount is number && data.likesCount >= 0 &&
+        data.viewsCount is number && data.viewsCount >= 0 &&
+        (!data.keys().hasAny(['pollQuestion']) || (data.pollQuestion is string && data.pollQuestion.size() <= 200)) &&
+        data.pollYesCount is number && data.pollYesCount >= 0 &&
+        data.pollNoCount is number && data.pollNoCount >= 0 &&
+        (!data.keys().hasAny(['rejectionReason']) || (data.rejectionReason is string && data.rejectionReason.size() <= 300)) &&
+        (!data.keys().hasAny(['expiresAt']) || data.expiresAt is number) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidComment(data) {
+      return data.keys().hasAll(['commentId', 'newsId', 'authorUid', 'authorName', 'text', 'createdAt']) &&
+        data.keys().hasOnly(['commentId', 'newsId', 'authorUid', 'authorName', 'text', 'createdAt']) &&
+        isValidId(data.commentId) && data.commentId.size() <= 80 &&
+        isValidId(data.newsId) && data.newsId.size() <= 80 &&
+        data.authorUid is string && data.authorUid == request.auth.uid &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 600 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPollVote(data) {
+      return data.keys().hasAll(['uid', 'choice', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'choice', 'createdAt']) &&
+        data.uid == request.auth.uid &&
+        data.choice in ['yes', 'no'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNewsLike(data) {
+      return data.keys().hasAll(['uid', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'createdAt']) &&
+        data.uid == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAd(data) {
+      return data.keys().hasAll(['adId', 'businessName', 'title', 'mediaType', 'ctaType', 'state', 'position', 'status', 'viewsCount', 'clicksCount', 'startsAt', 'expiresAt', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['adId', 'businessName', 'title', 'mediaUrl', 'mediaType', 'ctaType', 'ctaPhone', 'ctaLink', 'state', 'position', 'status', 'viewsCount', 'clicksCount', 'startsAt', 'expiresAt', 'createdAt', 'updatedAt']) &&
+        isValidId(data.adId) && data.adId.size() <= 80 &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120 &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 200 &&
+        (!data.keys().hasAny(['mediaUrl']) || (data.mediaUrl is string && data.mediaUrl.size() <= 2000)) &&
+        data.mediaType in ['image', 'video'] &&
+        data.ctaType in ['call', 'whatsapp', 'website'] &&
+        (!data.keys().hasAny(['ctaPhone']) || (data.ctaPhone is string && data.ctaPhone.size() <= 20)) &&
+        (!data.keys().hasAny(['ctaLink']) || (data.ctaLink is string && data.ctaLink.size() <= 500)) &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 60 &&
+        data.position in ['top_banner', 'in_feed', 'sidebar', 'pre_roll', 'sponsored_news'] &&
+        data.status in ['active', 'paused', 'expired'] &&
+        data.viewsCount is number && data.viewsCount >= 0 &&
+        data.clicksCount is number && data.clicksCount >= 0 &&
+        data.startsAt is number &&
+        data.expiresAt is number &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdBilling(data) {
+      return data.keys().hasAll(['adId', 'businessName', 'mobile', 'durationDays', 'amount', 'paymentStatus', 'paymentMethod', 'expiryAlertSent', 'startsAt', 'expiresAt', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['adId', 'businessName', 'mobile', 'whatsapp', 'durationDays', 'amount', 'paymentStatus', 'paymentMethod', 'expiryAlertSent', 'startsAt', 'expiresAt', 'createdAt', 'updatedAt']) &&
+        isValidId(data.adId) && data.adId.size() <= 80 &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120 &&
+        data.mobile is string && data.mobile.size() >= 10 && data.mobile.size() <= 15 && data.mobile.matches('^[0-9]{10,15}$') &&
+        (!data.keys().hasAny(['whatsapp']) || (data.whatsapp is string && data.whatsapp.size() <= 15)) &&
+        data.durationDays is number && data.durationDays >= 1 &&
+        data.amount is number && data.amount >= 0 &&
+        data.paymentStatus in ['paid', 'pending'] &&
+        data.paymentMethod in ['UPI', 'Cash'] &&
+        data.expiryAlertSent is bool &&
+        data.startsAt is number &&
+        data.expiresAt is number &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidShow(data) {
+      return data.keys().hasAll(['showId', 'title', 'videoUrl', 'state', 'isLive', 'updatedAt']) &&
+        data.keys().hasOnly(['showId', 'title', 'subtitle', 'videoUrl', 'state', 'scheduleLabel', 'isLive', 'updatedAt']) &&
+        isValidId(data.showId) && data.showId.size() <= 80 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+        (!data.keys().hasAny(['subtitle']) || (data.subtitle is string && data.subtitle.size() <= 200)) &&
+        data.videoUrl is string && data.videoUrl.size() <= 500 &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 60 &&
+        (!data.keys().hasAny(['scheduleLabel']) || (data.scheduleLabel is string && data.scheduleLabel.size() <= 80)) &&
+        data.isLive is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChannelConfig(data) {
+      return data.keys().hasAll(['configId', 'liveYoutubeUrl', 'liveTitle', 'isLive', 'updatedAt']) &&
+        data.keys().hasOnly(['configId', 'liveYoutubeUrl', 'liveTitle', 'isLive', 'updatedAt']) &&
+        data.configId is string && data.configId.size() >= 1 && data.configId.size() <= 40 &&
+        data.liveYoutubeUrl is string && data.liveYoutubeUrl.size() <= 500 &&
+        data.liveTitle is string && data.liveTitle.size() >= 1 && data.liveTitle.size() <= 160 &&
+        data.isLive is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isValidUser(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || (isVerified() && isOwner(userId) && incoming().role == 'public'));
+      allow update: if isValidId(userId) && isValidUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (isVerified() && isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredState', 'updatedAt'])) ||
+          (
+            isVerified() &&
+            isOwner(userId) &&
+            incoming().role == 'reporter' &&
+            incoming().reporterId is string &&
+            incoming().claimTicket is string &&
+            isValidId(incoming().claimTicket) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['role', 'reporterId', 'claimTicket', 'updatedAt']) &&
+            exists(/databases/$(database)/documents/reporter_claims/$(incoming().claimTicket)) &&
+            get(/databases/$(database)/documents/reporter_claims/$(incoming().claimTicket)).data.reporterId == incoming().reporterId &&
+            get(/databases/$(database)/documents/reporter_claims/$(incoming().claimTicket)).data.status == 'active'
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) && isAdmin() && isValidAdminRegistry(incoming()) && incoming().createdAt == request.time;
+      allow update, delete: if isValidId(adminUid) && isAdmin();
+    }
+
+    match /public_reporters/{reporterId} {
+      allow get: if isValidId(reporterId);
+      allow list: if true;
+      allow create: if isValidId(reporterId) && isAdmin() && isValidPublicReporter(incoming()) &&
+        incoming().reporterId == reporterId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(reporterId) && isAdmin() && isValidPublicReporter(incoming()) &&
+        incoming().reporterId == existing().reporterId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(reporterId) && isAdmin();
+    }
+
+    match /reporters_private/{reporterId} {
+      allow get: if isValidId(reporterId) && (isAdmin() || (isVerified() && resource.data.uid == request.auth.uid));
+      allow list: if isAdmin();
+      allow create: if isValidId(reporterId) && isAdmin() && isValidReporterPrivate(incoming()) &&
+        incoming().reporterId == reporterId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(reporterId) && isAdmin() && isValidReporterPrivate(incoming()) &&
+        incoming().reporterId == existing().reporterId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(reporterId) && isAdmin();
+    }
+
+    match /reporter_claims/{claimKey} {
+      allow get: if isValidId(claimKey) && isVerified();
+      allow list: if false;
+      allow create: if isValidId(claimKey) && isAdmin() && isValidReporterClaim(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(claimKey) && isAdmin() && isValidReporterClaim(incoming()) &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(claimKey) && isAdmin();
+    }
+
+    match /news/{newsId} {
+      allow get: if isValidId(newsId) && (
+        resource.data.status == 'approved' ||
+        isAdmin() ||
+        (isVerified() && resource.data.authorUid == request.auth.uid)
+      );
+      allow list: if resource.data.status == 'approved' ||
+        isAdmin() ||
+        (isVerified() && resource.data.authorUid == request.auth.uid);
+
+      allow create: if isValidId(newsId) && isValidNews(incoming()) &&
+        incoming().newsId == newsId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().likesCount == 0 &&
+        incoming().viewsCount == 0 &&
+        incoming().pollYesCount == 0 &&
+        incoming().pollNoCount == 0 && (
+          isAdmin() ||
+          (
+            isVerified() &&
+            incoming().authorUid == request.auth.uid &&
+            incoming().status == 'pending' &&
+            incoming().isBreaking == false &&
+            incoming().isSuperfast == false &&
+            isValidId(incoming().reporterId) &&
+            exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'reporter' &&
+            get(/databases/$(database)/documents/users/$(request.auth.uid)).data.reporterId == incoming().reporterId &&
+            exists(/databases/$(database)/documents/public_reporters/$(incoming().reporterId)) &&
+            get(/databases/$(database)/documents/public_reporters/$(incoming().reporterId)).data.status == 'active'
+          )
+        );
+
+      allow update: if isValidId(newsId) && isValidNews(incoming()) &&
+        incoming().newsId == existing().newsId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isVerified() &&
+            existing().status == 'pending' &&
+            existing().authorUid == request.auth.uid &&
+            incoming().authorUid == existing().authorUid &&
+            incoming().status == 'pending' &&
+            incoming().isBreaking == false &&
+            incoming().isSuperfast == false &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['heading', 'script', 'category', 'state', 'district', 'gaon', 'language', 'videoUrl', 'videoPlatform', 'photoUrl', 'updatedAt'])
+          ) ||
+          (
+            isVerified() &&
+            existing().status == 'approved' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+            (
+              (incoming().likesCount == existing().likesCount + 1 && existsAfter(/databases/$(database)/documents/news/$(newsId)/likes/$(request.auth.uid))) ||
+              (incoming().likesCount == existing().likesCount - 1 && !existsAfter(/databases/$(database)/documents/news/$(newsId)/likes/$(request.auth.uid)))
+            )
+          ) ||
+          (
+            isVerified() &&
+            existing().status == 'approved' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['pollYesCount', 'updatedAt']) &&
+            incoming().pollYesCount == existing().pollYesCount + 1 &&
+            existsAfter(/databases/$(database)/documents/news/$(newsId)/poll_votes/$(request.auth.uid))
+          ) ||
+          (
+            isVerified() &&
+            existing().status == 'approved' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['pollNoCount', 'updatedAt']) &&
+            incoming().pollNoCount == existing().pollNoCount + 1 &&
+            existsAfter(/databases/$(database)/documents/news/$(newsId)/poll_votes/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if isValidId(newsId) && isAdmin();
+
+      match /comments/{commentId} {
+        allow get: if isValidId(newsId) && isValidId(commentId);
+        allow list: if isValidId(newsId);
+        allow create: if isValidId(newsId) && isValidId(commentId) && isVerified() &&
+          isValidComment(incoming()) &&
+          incoming().commentId == commentId &&
+          incoming().newsId == newsId &&
+          incoming().createdAt == request.time &&
+          get(/databases/$(database)/documents/news/$(newsId)).data.status == 'approved';
+        allow delete: if isValidId(newsId) && isValidId(commentId) && (isAdmin() || (isVerified() && resource.data.authorUid == request.auth.uid));
+      }
+
+      match /poll_votes/{voteUid} {
+        allow get: if isValidId(newsId) && isValidId(voteUid) && (isOwner(voteUid) || isAdmin());
+        allow list: if isAdmin();
+        allow create: if isValidId(newsId) && isValidId(voteUid) && isVerified() && isOwner(voteUid) &&
+          isValidPollVote(incoming()) &&
+          incoming().createdAt == request.time &&
+          get(/databases/$(database)/documents/news/$(newsId)).data.status == 'approved';
+        allow update, delete: if false;
+      }
+
+      match /likes/{likeUid} {
+        allow get: if isValidId(newsId) && isValidId(likeUid) && (isOwner(likeUid) || isAdmin());
+        allow list: if isAdmin();
+        allow create: if isValidId(newsId) && isValidId(likeUid) && isVerified() && isOwner(likeUid) &&
+          isValidNewsLike(incoming()) &&
+          incoming().createdAt == request.time &&
+          get(/databases/$(database)/documents/news/$(newsId)).data.status == 'approved';
+        allow delete: if isValidId(newsId) && isValidId(likeUid) && isVerified() && isOwner(likeUid);
+        allow update: if false;
+      }
+    }
+
+    match /ads/{adId} {
+      allow get: if isValidId(adId) && (resource.data.status == 'active' || isAdmin());
+      allow list: if resource.data.status == 'active' || isAdmin();
+      allow create: if isValidId(adId) && isAdmin() && isValidAd(incoming()) &&
+        incoming().adId == adId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(adId) && isValidAd(incoming()) &&
+        incoming().adId == existing().adId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isVerified() &&
+            existing().status == 'active' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['clicksCount', 'updatedAt']) &&
+            incoming().clicksCount == existing().clicksCount + 1
+          ) ||
+          (
+            isVerified() &&
+            existing().status == 'active' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['viewsCount', 'updatedAt']) &&
+            incoming().viewsCount == existing().viewsCount + 1
+          )
+        );
+      allow delete: if isValidId(adId) && isAdmin();
+    }
+
+    match /ads_billing/{adId} {
+      allow get: if isValidId(adId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(adId) && isAdmin() && isValidAdBilling(incoming()) &&
+        incoming().adId == adId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(adId) && isAdmin() && isValidAdBilling(incoming()) &&
+        incoming().adId == existing().adId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(adId) && isAdmin();
+    }
+
+    match /shows/{showId} {
+      allow get: if isValidId(showId);
+      allow list: if true;
+      allow create, update: if isValidId(showId) && isAdmin() && isValidShow(incoming()) &&
+        incoming().showId == showId &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(showId) && isAdmin();
+    }
+
+    match /channel_config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+      allow create, update: if isValidId(configId) && isAdmin() && isValidChannelConfig(incoming()) &&
+        incoming().configId == configId &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+  }
+}
