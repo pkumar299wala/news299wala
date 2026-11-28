@@ -1447,7 +1447,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <div>Helpline: {CHANNEL_CONTACT.mobile}</div>
                 </div>
                 <QRCodeSVG
-                  value={`https://news299wala.in/verify/${createdReporterPreview.reporterId}`}
+                  value={`https://news.299wala.com/verify/${createdReporterPreview.reporterId}`}
                   size={64}
                 />
               </div>
